@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Фармацевтическая химия — карточки</title>
+<style>
+  /* Базовые стили */
+  body { 
+    font-family: system-ui, sans-serif; 
+    background: #1e1e2e; 
+    color: #eee; 
+    margin: 0; 
+    padding: 20px; 
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1 { text-align: center; font-size: 24px; }
+
+  /* Кнопки меню */
+  .topics { 
+    display: flex; 
+    flex-wrap: wrap; 
+    gap: 10px; 
+    justify-content: center; 
+    margin-bottom: 30px; 
+  }
+  button {
+    padding: 12px 20px; 
+    border: none; 
+    border-radius: 8px; 
+    cursor: pointer;
+    background: #3b3b5c; 
+    color: #fff; 
+    font-size: 15px; 
+    transition: .2s;
+    min-height: 44px; 
+  }
+  button:hover { background: #5a5a8a; }
+  button.green { background: #2e7d32; }
+  button.green:hover { background: #43a047; }
+  button.orange { background: #c05621; }
+  button.orange:hover { background: #dd6b20; }
+  button.blue { background: #1d4ed8; }
+  button.blue:hover { background: #2563eb; }
+  .hidden { display: none !important; }
+
+  /* Сетка каталога */
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); 
+    gap: 20px; 
+  }
+  .card { 
+    perspective: 1000px; 
+    height: 300px; 
+    cursor: pointer; 
+  }
+  .card-inner {
+    position: relative; 
+    width: 100%; 
+    height: 100%;
+    transition: transform 0.6s; 
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; 
+    width: 100%; 
+    height: 100%; 
+    backface-visibility: hidden;
+    border-radius: 12px; 
+    padding: 15px; 
+    box-sizing: border-box;
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    text-align: center;
+  }
+  .card-front { background: #ffffff; }
+  .card-front img { max-width: 90%; max-height: 90%; object-fit: contain; }
+  .card-back {
+    background: #7c3aed; 
+    transform: rotateY(180deg);
+    font-size: 14px; 
+    overflow-y: auto; 
+    flex-direction: column; 
+    gap: 8px;
+  }
+  .card-back .name { font-size: 16px; font-weight: bold; }
+
+  /* Режим по одной */
+  #singleView { max-width: 520px; margin: 0 auto; text-align: center; }
+  #counter { margin-bottom: 10px; opacity: .7; }
+  #singleCard { height: 380px; }
+  .single-card { height: 100%; }
+  .nav { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+  .nav button { min-width: 130px; }
+
+  /* Экран теста */
+  #quizView { max-width: 600px; margin: 0 auto; text-align: center; }
+  #quizProgress { margin-bottom: 15px; font-size: 18px; }
+  #quizOptions { display: flex; flex-direction: column; gap: 10px; }
+  #quizOptions button { text-align: left; justify-content: flex-start; }
+  #quizNextBtn { margin-top: 20px; width: 100%; }
+
+  /* Экран выбора тем для теста */
+  #quizSelectView { max-width: 800px; margin: 0 auto; text-align: center; }
+  .quiz-topic-list {
+    display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 20px;
+  }
+  .quiz-topic-label {
+    display: flex; align-items: center; gap: 10px; 
+    background: #2a2a40; padding: 12px 15px; border-radius: 8px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .quiz-topic-label:hover { background: #3b3b5c; }
+  .quiz-topic-label input[type="checkbox"] {
+    width: 20px; height: 20px; cursor: pointer; accent-color: #7c3aed;
+  }
+  .quiz-topic-label span { font-size: 15px; }
+
+  /* Экран результатов теста */
+  #quizResultView { max-width: 600px; margin: 0 auto; text-align: center; }
+  .result-box { background: #2a2a40; padding: 30px; border-radius: 12px; margin-top: 20px; }
+  .result-score { font-size: 48px; color: #7c3aed; font-weight: bold; margin: 10px 0; }
+  .result-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+
+  /* ========================================= */
+  /* МОБИЛЬНАЯ АДАПТАЦИЯ */
+  /* ========================================= */
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    h1 { font-size: 20px; margin-top: 10px; }
+    
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .card { height: 260px; }
+    
+    .topics { gap: 8px; margin-bottom: 15px; }
+    button { padding: 10px 15px; font-size: 14px; flex: 1 1 auto; }
+
+    #singleView { max-width: 100%; padding: 0 5px; }
+    #singleCard { height: 65vh; }
+    .card-back { font-size: 15px; padding: 20px; }
+    
+    .nav { gap: 10px; }
+    .nav button { flex: 1; min-width: auto; padding: 15px 10px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Фармацевтическая химия — карточки</h1>
+
+<!-- Главный экран -->
+<div id="homeView">
+  <div class="topics" id="topics"></div>
+</div>
+
+<!-- Экран выбора тем для теста -->
+<div id="quizSelectView" class="hidden">
+  <div class="topics">
+    <button id="quizSelectBack">← К темам</button>
+  </div>
+  <h2>Выберите темы для теста:</h2>
+  <div id="quizTopicList" class="quiz-topic-list"></div>
+  <button id="startSelectedQuizBtn" class="blue" style="width: 100%; font-size: 18px; padding: 15px;">🚀 Запустить тест</button>
+</div>
+
+<!-- Каталог (сетка) -->
+<div id="gridView" class="hidden">
+  <div class="topics">
+    <button id="gridBack">← К темам</button>
+    <button id="gridSingleMode" class="green">👁 По одной</button>
+    <button id="gridShuffleMode" class="orange">🎲 Вперемешку (по одной)</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Просмотр по одной -->
+<div id="singleView" class="hidden">
+  <div class="topics">
+    <button id="singleBack">← К темам</button>
+    <button id="singleGridMode" class="orange">▦ Сеткой</button>
+    <button id="singleActionBtn" class="green"></button>
+  </div>
+  <div id="counter"></div>
+  <div id="singleCard" class="card">
+    <div class="card-inner">
+      <div class="card-face card-front"><img id="sImg" src="" alt="формула"></div>
+      <div class="card-face card-back">
+        <div class="name" id="sName"></div>
+        <div id="sDesc"></div>
+      </div>
+    </div>
+  </div>
+  <div class="nav">
+    <button id="prevBtn">← Назад</button>
+    <button id="nextBtn">Далее →</button>
+  </div>
+</div>
+
+<!-- Экран теста -->
+<div id="quizView" class="hidden">
+  <div class="topics">
+    <button id="quizBack">← К темам</button>
+  </div>
+  <h2 id="quizProgress">Вопрос 1</h2>
+  
+  <!-- Карточка в тесте -->
+  <div id="quizCard" class="card" style="height: 320px; margin-bottom: 20px;">
+    <div class="card-inner">
+      <div class="card-face card-front"><img id="quizImg" src="" alt="формула"></div>
+      <div class="card-face card-back">
+        <div class="name" id="quizNameBack"></div>
+        <div id="quizDescBack"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="quizOptions"></div>
+  
+  <button id="quizNextBtn" class="green hidden">Следующий вопрос →</button>
+</div>
+
+<!-- Экран результатов теста -->
+<div id="quizResultView" class="hidden">
+  <div class="result-box">
+    <h2>🏁 Тест завершён!</h2>
+    <div class="result-score" id="scoreText">0 / 0</div>
+    <p>Вы отлично потрудились!</p>
+    
+    <div class="result-buttons">
+      <button id="restartQuizBtn" class="orange" style="font-size: 16px; padding: 15px;">🔄 Пройти заново</button>
+      <button id="finishQuizBtn" class="green" style="font-size: 16px; padding: 15px;">🏠 На главную</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== БАЗА ДАННЫХ ======
+const data = {
+ "Средства для наркоза и местной анестезии": [
+    { img: "Formulas/Наркоз/Азота закись.png", name: "Азота закись. Nitrous oxide", desc: "Лекарственное средство для ингаляционного наркоза. Газы" },
+    { img: "Formulas/Наркоз/Галотан.png", name: "Галотан. Halothane", desc: "Лекарственное средство для ингаляционного наркоза. Галогенпроизводные углеводородов" },
+    { img: "Formulas/Наркоз/Изофлуран.png", name: "Изофлуран. Isoflurane", desc: "Лекарственное средство для ингаляционного наркоза. Галогенпроизводные простых эфиров" },
+    { img: "Formulas/Наркоз/Севофлуран.png", name: "Севофлуран. Sevoflurane", desc: "Лекарственное средство для ингаляционного наркоза. Галогенпроизводные простых эфиров" },
+    { img: "Formulas/Наркоз/Пропофол.png", name: "Пропофол. Propofol", desc: "Лекарственное средство для неингаляционного наркоза. Производные фенолов" },
+    { img: "Formulas/Наркоз/Кетамина гидрохлорид.png", name: "Кетамина гидрохлорид. Ketamine Hydrochloride", desc: "Лекарственное средство для неингаляционного наркоза. Производные циклогексанона" },
+    { img: "Formulas/Наркоз/Тиопентал натрия.png", name: "Тиопентал натрия. Thiopental Sodium", desc: "Лекарственное средство для неингаляционного наркоза. Барбитураты ультракороткого действия" },
+    { img: "Formulas/Наркоз/Натрия оксибутират.png", name: "Натрия оксибутират. Sodium Oxybate", desc: "Лекарственное средство для неингаляционного наркоза. Производные карбоновых кислот" },
+    { img: "Formulas/Наркоз/Прокаина гидрохлорид.png", name: "Прокаина гидрохлорид. Procaine Hydrochloride", desc: "Местный анестетик сложноэфирного типа" },
+    { img: "Formulas/Наркоз/Оксибупрокаина гидрохлорид.png", name: "Оксибупрокаина гидрохлорид. Oxybuprocaine Hydrochloride", desc: "Местный анестетик сложноэфирного типа" },
+    { img: "Formulas/Наркоз/Тетракаина гидрохлорид.png", name: "Тетракаина гидрохлорид. Tetracaine Hydrochloride", desc: "Местный анестетик сложноэфирного типа" },
+    { img: "Formulas/Наркоз/Лидокаина гидрохлорид.png", name: "Лидокаина гидрохлорид. Lidocaine Hydrochloride", desc: "Местный анестетик анилидного типа" },
+    { img: "Formulas/Наркоз/Бупивакаина гидрохлорид.png", name: "Бупивакаина гидрохлорид. Bupivacaine Hydrochloride", desc: "Местный анестетик анилидного типа" },
+    { img: "Formulas/Наркоз/Артикаина гидрохлорид.png", name: "Артикаина гидрохлорид. Articaine Hydrochloride", desc: "Местный анестетик анилидного типа" },
+  ],
+ "Снотворные средства": [
+    { img: "Formulas/Снотворные/Нитразепам.png", name: "Нитразепам. Nitrazepam", desc: "Снотворное лекарственное средство." },
+    { img: "Formulas/Снотворные/Мидазолам.png", name: "Мидазолам. Midazolam", desc: "Снотворное лекарственное средство." },
+    { img: "Formulas/Снотворные/Золпидема тартрат.png", name: "Золпидема тартрат. Zolpidem Tartrate", desc: "Снотворное лекарственное средство." },
+    { img: "Formulas/Снотворные/Зопиклон.png", name: "Зопиклон. Zopiclone", desc: "Снотворное лекарственное средство." },
+    { img: "Formulas/Снотворные/Доксиламина гидросукцинат.png", name: "Доксиламина гидросукцинат. Doxylamine Hydrogen Succinate", desc: "Снотворное лекарственное средство." },
+  ],
+ "Противосудорожные средства": [
+    { img: "Formulas/Противосудорожные/Фенобарбитал.png", name: "Фенобарбитал. Phenobarbital", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Бензобарбитал.png", name: "Бензобарбитал. Benzobarbital", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Примидон.png", name: "Примидон. Primidone", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Фенитоин.png", name: "Фенитоин. Phenytoin", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Вальпроевая кислота.png", name: "Вальпроевая кислота. Valproic Acid", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Клоназепам.png", name: "Клоназепам. Clonazepam", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Карбамазепин.png", name: "Карбамазепин. Carbamazepine", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Ламотриджин.png", name: "Ламотриджин. Lamotrigine", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Габапентин.png", name: "Габапентин. Gabapentin", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Прегабалин.png", name: "Прегабалин. Pregabalin", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Леветирацетам.png", name: "Леветирацетам. Levetiracetam", desc: "Противосудорожное лекарственное средство." },
+    { img: "Formulas/Противосудорожные/Топирамат.png", name: "Топирамат. Topiramate", desc: "Противосудорожное лекарственное средство." },
+  ],
+ "Противопаркинсонические средства": [
+    { img: "Formulas/Противопаркинсонические/Леводопа.png", name: "Леводопа. Levodopa", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Карбидопа.png", name: "Карбидопа. Carbidopa", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Селегилина гидрохлорид.png", name: "Селегилина гидрохлорид. Selegiline Hydrochloride", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Энтакапон.png", name: "Энтакапон. Entacapone", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Бромокриптина мезилат.png", name: "Бромокриптина мезилат. Bromocriptine Mesylate", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Прамипексола дигидрохлорид моногидрат.png", name: "Прамипексола дигидрохлорид моногидрат. Pramipexole Dihydrochloride Monohydrate", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Амантадина гидрохлорид.png", name: "Амантадина гидрохлорид. Amantadine Hydrochloride", desc: "Противопаркинсоническое лекарственное средство." },
+    { img: "Formulas/Противопаркинсонические/Тригексифенидила гидрохлорид.png", name: "Тригексифенидила гидрохлорид. Trihexyphenidyl Hydrochloride", desc: "Противопаркинсоническое лекарственное средство." },
+  ],
+ "Нейролептики и прокинетики": [
+    { img: "Formulas/Нейролептики/Хлорпромазина гидрохлорид.png", name: "Хлорпромазина гидрохлорид. Chlorpromazine Hydrochloride", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Трифлуоперазина гидрохлорид.png", name: "Трифлуоперазина гидрохлорид. Trifluoperazine Hydrochloride", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Флуфеназина деканоат.png", name: "Флуфеназина деканоат. Fluphenazine Decanoate", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Флупентиксола гидрохлорид.png", name: "Флупентиксола гидрохлорид. Flupentixol Hydrochloride", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Галоперидол.png", name: "Галоперидол. Haloperidol", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Дроперидол.png", name: "Дроперидол. Droperidol", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Сульпирид.png", name: "Сульпирид. Sulpiride", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Амисульприд.png", name: "Амисульприд. Amisulpride", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Клозапин.png", name: "Клозапин. Clozapine", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Оланзапин.png", name: "Оланзапин. Olanzapine", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Кветиапина фумарат.png", name: "Кветиапина фумарат. Quetiapine fumarate", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Рисперидон.png", name: "Рисперидон. Risperidone", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Арипипразол.png", name: "Арипипразол. Aripiprazole", desc: "Нейролептик." },
+    { img: "Formulas/Нейролептики/Метоклопрамида гидрохлорид.png", name: "Метоклопрамида гидрохлорид. Metoclopramide Hydrochloride", desc: "Прокинетик." },
+    { img: "Formulas/Нейролептики/Домперидон.png", name: "Домперидон. Domperidone", desc: "Прокинетик." },
+  ],
+ "Анксиолитики": [
+    { img: "Formulas/Анксиолитики/Хлордиазепоксид.png", name: "Хлордиазепоксид. Chlordiazepoxide", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Диазепам.png", name: "Диазепам. Diazepam", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Оксазепам.png", name: "Оксазепам. Oxazepam", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Лоразепам.png", name: "Лоразепам. Lorazepam", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Алпразолам.png", name: "Алпразолам. Alprazolam", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Тофизопам.png", name: "Тофизопам. Tofisopam", desc: "Анксиолитик." },
+    { img: "Formulas/Анксиолитики/Буспирона гидрохлорид.png", name: "Буспирона гидрохлорид. Buspirone Hydrochloride", desc: "Анксиолитик." },
+  ],
+ "Антидепрессанты, психостимуляторы и ноотропные средства": [
+    { img: "Formulas/Антидепрессанты/Амитриптилина гидрохлорид.png", name: "Амитриптилина гидрохлорид. Amitriptyline Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Имипрамина гидрохлорид.png", name: "Имипрамина гидрохлорид. Imipramine Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Мапротилина гидрохлорид.png", name: "Мапротилина гидрохлорид. Maprotiline Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Венлафаксина гидрохлорид.png", name: "Венлафаксина гидрохлорид. Venlafaxine Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Дулоксетина гидрохлорид.png", name: "Дулоксетина гидрохлорид. Duloxetine Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Пароксетина гидрохлорид гемигидрат.png", name: "Пароксетина гидрохлорид гемигидрат. Paroxetine Hydrochloride Hemihydrate", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Сертралина гидрохлорид.png", name: "Сертралина гидрохлорид. Sertraline Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Флувоксамина малеат.png", name: "Флувоксамина малеат. Fluvoxamine Maleate", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Флуоксетина гидрохлорид.png", name: "Флуоксетина гидрохлорид. Fluoxetine Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Эсциталопрама оксалат.png", name: "Эсциталопрама оксалат. Escitalopram Oxalate", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Миртазапин.png", name: "Миртазапин. Mirtazapine", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Тразадона гидрохлорид.png", name: "Тразодона гидрохлорид. Trazodone Hydrochloride", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Вортиоксетина гидробромид.png", name: "Вортиоксетина гидробромид. Vortioxetine Hydrobromide", desc: "Антидепрессант." },
+    { img: "Formulas/Антидепрессанты/Кофеин.png", name: "Кофеин. Caffeine", desc: "Психостимулятор." },
+    { img: "Formulas/Антидепрессанты/Пирацетам.png", name: "Пирацетам. Piracetam", desc: "Ноотроп." },
+  ],
+ "Наркотические анальгетики": [
+    { img: "Formulas/Наркотические/Морфина гидрохлорид.png", name: "Морфина гидрохлорид. Morphine Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Морфина сульфат.png", name: "Морфина сульфат. Morphine Sulfate", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Гидроморфона гидрохлорид.png", name: "Гидроморфона гидрохлорид. Hydromorphone Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Оксикодона гидрохлорид.png", name: "Оксикодона гидрохлорид. Oxycodone Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Бупренорфина гидрохлорид.png", name: "Бупренорфина гидрохлорид. Buprenorphine Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Буторфанола тартрат.png", name: "Буторфанола тартрат. Butorphanol Tartrate", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Тримепиридина гидрохлорид.png", name: "Тримеперидина гидрохлорид. Trimeperidine Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Фентанил.png", name: "Фентанил. Fentanyl", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Суфентанил.png", name: "Суфентанил. Sufentanil", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Трамадола гидрохлорид.png", name: "Трамадола гидрохлорид. Tramadol Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Метадона гидрохлорид.png", name: "Метадона гидрохлорид. Methadone Hydrochloride", desc: "Наркотический анальгетик." },
+    { img: "Formulas/Наркотические/Налоксона гидрохлорид.png", name: "Налоксона гидрохлорид. Naloxone Hydrochloride", desc: "Антидот." },
+    { img: "Formulas/Наркотические/Лоперамида гидрохлорид.png", name: "Лоперамида гидрохлорид. Loperamide Hydrochloride", desc: "Противодиарейное." },
+  ],
+ "Ненаркотические анальгетики. НПВС": [
+    { img: "Formulas/НПВС/Ацетилсалициловая кислота.png", name: "Ацетилсалициловая кислота. Acetylsalicylic acid", desc: "НПВС." },
+    { img: "Formulas/НПВС/Месалазин.png", name: "Месалазин. Mesalazine", desc: "НПВС." },
+    { img: "Formulas/НПВС/Диклофенак натрия.png", name: "Диклофенак натрия. Diclofenac Sodium", desc: "НПВС." },
+    { img: "Formulas/НПВС/Непафенак.png", name: "Непафенак. Nepafenac", desc: "НПВС." },
+    { img: "Formulas/НПВС/Индометацин.png", name: "Индометацин. Indometacin", desc: "НПВС." },
+    { img: "Formulas/НПВС/Этодолак.png", name: "Этодолак. Etodolac", desc: "НПВС." },
+    { img: "Formulas/НПВС/Кеторолак трометамин.png", name: "Кеторолак трометамин. Ketorolac Trometamol", desc: "НПВС." },
+    { img: "Formulas/НПВС/Ибупрофен.png", name: "Ибупрофен. Ibuprofen", desc: "НПВС." },
+    { img: "Formulas/НПВС/Кетопрофен.png", name: "Кетопрофен. Ketoprofen", desc: "НПВС." },
+    { img: "Formulas/НПВС/Напроксен.png", name: "Напроксен. Naproxen", desc: "НПВС." },
+    { img: "Formulas/НПВС/Фенилбутазон.png", name: "Фенилбутазон. Phenylbutazone", desc: "НПВС." },
+    { img: "Formulas/НПВС/Пироксикам.png", name: "Пироксикам. Piroxicam", desc: "НПВС." },
+    { img: "Formulas/НПВС/Мелоксикам.png", name: "Мелоксикам. Meloxicam", desc: "НПВС." },
+    { img: "Formulas/НПВС/Теноксикам.png", name: "Теноксикам. Tenoxicam", desc: "НПВС." },
+    { img: "Formulas/НПВС/Лорноксикам.png", name: "Лорноксикам. Lornoxicam", desc: "НПВС." },
+    { img: "Formulas/НПВС/Нимесулид.png", name: "Нимесулид. Nimesulide", desc: "НПВС." },
+    { img: "Formulas/НПВС/Целекоксиб.png", name: "Целекоксиб. Celecoxib", desc: "НПВС." },
+    { img: "Formulas/НПВС/Эторикоксиб.png", name: "Эторикоксиб. Etoricoxib", desc: "НПВС." },
+    { img: "Formulas/НПВС/Метамизол натрия моногидрат.png", name: "Метамизол натрия моногидрат. Metamizole Sodium Monohydrate", desc: "Анальгетик." },
+    { img: "Formulas/НПВС/Парацетамол.png", name: "Парацетамол. Paracetamol", desc: "Анальгетик." },
+  ],
+  "Холинергические средства": [
+    { img: "Formulas/Холинергические/Пилокарпина гидрохлорид.png", name: "Пилокарпина гидрохлорид. Pilocarpine Hydrochloride", desc: "Агонист M-холинорецепторов." },
+    { img: "Formulas/Холинергические/Неостигмина метилсульфат.png", name: "Неостигмина метилсульфат. Neostigmine Metilsulfate", desc: "Ингибитор ацетилхолинэстеразы." },
+    { img: "Formulas/Холинергические/Пиридостигмина бромид.png", name: "Пиридостигмина бромид. Pyridostigmine Bromide", desc: "Ингибитор ацетилхолинэстеразы." },
+    { img: "Formulas/Холинергические/Донезепила гидрохлорид моногидрат.png", name: "Донезепила гидрохлорид моногидрат. Donezepil Hydrochloride Monohydrate", desc: "Ингибитор ацетилхолинэстеразы." },
+    { img: "Formulas/Холинергические/Атропина сульфат.png", name: "Атропина сульфат. Atropine Sulfate", desc: "Антагонист М-холинорецепторов." },
+    { img: "Formulas/Холинергические/Ипратропия бромид.png", name: "Ипратропия бромид. Ipratropium Bromide", desc: "Антагонист М-холинорецепторов." },
+    { img: "Formulas/Холинергические/Тиотропия бромид моногидрат.png", name: "Тиотропия бромид моногидрат. Tiotropium Bromide Monohydrate", desc: "Антагонист М-холинорецепторов." },
+    { img: "Formulas/Холинергические/Тропикамид.png", name: "Тропикамид. Tropicamide", desc: "Антагонист М-холинорецепторов." },
+    { img: "Formulas/Холинергические/Солифенацина сукцинат.png", name: "Солифенацина сукцинат. Solifenacin Succinate", desc: "Антагонист М3-холинорецепторов." },
+    { img: "Formulas/Холинергические/Суксаметония хлорид.png", name: "Суксаметония хлорид. Suxamethonium Chloride", desc: "Миорелаксант." },
+    { img: "Formulas/Холинергические/Атракурия бензилат.png", name: "Атракурия безилат. Atracurium Besilate", desc: "Миорелаксант." },
+    { img: "Formulas/Холинергические/Рокурония бромид.png", name: "Рокурония бромид. Rocuronium Bromide", desc: "Миорелаксант." },
+    { img: "Formulas/Холинергические/Гексаметония бензолсульфонат.png", name: "Гексамитония бензолсульфонат. Hexamethonium Benzenesulfonate", desc: "Ганглиоблокатор." },
+  ],
+  "Адренергические средства": [
+    { img: "Formulas/Адренергические/Адреналина тартрат.png", name: "Адреналина тартрат. Adrenaline Tartrate", desc: "Агонист адренорецепторов." },
+    { img: "Formulas/Адренергические/Метилдопа.png", name: "Метилдопа. Methyldopa", desc: "Агонист центральных α2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Допамина гидрохлорид.png", name: "Допамина гидрохлорид. Dopamine Hydrochloride", desc: "Агонист адренорецепторов." },
+    { img: "Formulas/Адренергические/Добутамина гидрохлорид.png", name: "Добутамина гидрохлорид. Dobutamine Hydrochloride", desc: "Агонист β1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Фенотерола гидробромид.png", name: "Фенотерола гидробромид. Fenoterol Hydrobromide", desc: "Агонист β2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Сальбутамола сульфат.png", name: "Сальбутамола сульфат. Salbutamol Sulphate", desc: "Агонист β2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Сальметерола ксинафоат.png", name: "Сальметерола ксинафоат. Salmeterol Xinafoate", desc: "Агонист β2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Формотерола фумарат дигидрат.png", name: "Формотерола фумарат дигидрат. Formoterol Fumarate Dihydrate", desc: "Агонист β2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Кленбутерола гидрохлорид.png", name: "Кленбутерола гидрохлорид. Clenbuterol Hydrochloride", desc: "Агонист β2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Фенилэфрина гидрохлорид.png", name: "Фенилэфрина гидрохлорид. Phenylephrine Hydrochloride", desc: "Агонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Нафазолина нитрат.png", name: "Нафазолина нитрат. Naphazoline Nitrate", desc: "Агонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Тетризолина гидрохлорид.png", name: "Тетризолина гидрохлорид. Tetryzoline Hydrochloride", desc: "Агонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Ксилометазолина гидрохлорид.png", name: "Ксилометазолина гидрохлорид. Xylometazoline Hydrochloride", desc: "Агонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Оксиметазолина гидрохлорид.png", name: "Оксиметазолина гидрохлорид. Oxymetazoline Hydrochloride", desc: "Агонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Клонидина гидрохлорид.png", name: "Клонидина гидрохлорид. Clonidine Hydrochloride", desc: "Агонист центральных α2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Тизанидина гидрохлорид.png", name: "Тизанидина гидрохлорид. Tizanidine Hydrochloride", desc: "Агонист центральных α2-адренорецепторов." },
+    { img: "Formulas/Адренергические/Моксонидин.png", name: "Моксонидин", desc: "Агонист имидазолиновых рецепторов." },
+    { img: "Formulas/Адренергические/Эфедрина гидрохлорид.png", name: "Эфедрина гидрохлорид. Ephedrine Hydrochloride", desc: "Симпатомиметик." },
+    { img: "Formulas/Адренергические/Псевдоэфедрина гидрохлорид.png", name: "Псевдоэфедрина гидрохлорид. Pseudoephedrine Hydrochloride", desc: "Симпатомиметик." },
+    { img: "Formulas/Адренергические/Доксазозина мезилат.png", name: "Доксазозина мезилат. Doxazosin Mesilate", desc: "Антагонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Теразозина гидрохлорид дигидрат.png", name: "Теразозина гидрохлорид дигидрат. Terazosin Hydrochlorise Dihydrate", desc: "Антагонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Тамсулозина гидрохлорид.png", name: "Тамсулозина гидрохлорид. Tamsulosin Hydrochloride", desc: "Антагонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Дигидроэргокристина мезилат.png", name: "Дигидроэргокристина мезилат. Dihydroergocristine Mesylate", desc: "Антагонист α-адренорецепторов." },
+    { img: "Formulas/Адренергические/Ницерголин.png", name: "Ницерголин. Nicergoline", desc: "Антагонист α1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Пропранолола гидрохлорид.png", name: "Пропранолола гидрохлорид. Propranolol Hydrochloride", desc: "Антагонист β-адренорецепторов." },
+    { img: "Formulas/Адренергические/Соталола гидрохлорид.png", name: "Соталола гидрохлорид. Sotalol Hydrochloride", desc: "Антагонист β-адренорецепторов." },
+    { img: "Formulas/Адренергические/Тимолола малеат.png", name: "Тимолола малеат. Timolol Maleate", desc: "Антагонист β-адренорецепторов." },
+    { img: "Formulas/Адренергические/Атенолол.png", name: "Атенолол. Atenolol", desc: "Антагонист β1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Метопролола тартрат.png", name: "Метопролола тартрат. Metoprolol Tartrate", desc: "Антагонист β1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Бисопролола фумарат.png", name: "Бисопролола фумарат. Bisoprolol Fumarate", desc: "Антагонист β1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Небиволола гидрохлорид.png", name: "Небиволола гидрохлорид. Nebivolol Hydrochloride", desc: "Антагонист β1-адренорецепторов." },
+    { img: "Formulas/Адренергические/Карведилол.png", name: "Карведилол. Carvedilol", desc: "Антагонист адренорецепторов." },
+    { img: "Formulas/Адренергические/Резерпин.png", name: "Резерпин. Reserpine", desc: "Симпатолитик." },
+  ],
+ "Серотонинергические средства": [
+    { img: "Formulas/Серотонинергические/Суматриптана сукцинат.png", name: "Суматриптана сукцинат. Sumatriptan Succinate", desc: "Противомигренозное." },
+    { img: "Formulas/Серотонинергические/Золмитриптан.png", name: "Золмитриптан. Zolmitriptan", desc: "Противомигренозное." },
+    { img: "Formulas/Серотонинергические/Ризатриптана бензоат.png", name: "Ризатриптана бензоат. Rizatriptan Benzoate", desc: "Противомигренозное." },
+    { img: "Formulas/Серотонинергические/Метилэргометрина малеат.png", name: "Метилэргометрина малеат. Methylergometrine Maleate", desc: "Утеротоник." },
+    { img: "Formulas/Серотонинергические/Эрготамина тартрат.png", name: "Эрготамина тартрат. Ergotamine tartrate", desc: "Противомигренозное." },
+    { img: "Formulas/Серотонинергические/Ондансетрона гидрохлорид дигидрат.png", name: "Ондансетрона гидрохлорид дигидрат. Ondansetron Hydrochloride Dihydrate", desc: "Противорвотное." },
+    { img: "Formulas/Серотонинергические/Трописетрона гидрохлорид.png", name: "Трописетрона гидрохлорид. Tropisetron Hydrochloride", desc: "Противорвотное." },
+    { img: "Formulas/Серотонинергические/Гранисетрона гидрохлорид.png", name: "Гранисетрона гидрохлорид. Granisetron Hydrochloride", desc: "Противорвотное." },
+  ],
+ "Гистаминергические средства": [
+    { img: "Formulas/Гистаминергические/Натрия кромогликат.png", name: "Натрия кромогликат. Sodium Cromoglicate", desc: "Противоаллергическое." },
+    { img: "Formulas/Гистаминергические/Бетагистина дигидрохлорид.png", name: "Бетагистина дигидрохлорид. Betahistine Dihydrochloride", desc: "Агонист H1." },
+    { img: "Formulas/Гистаминергические/Дифенгидрамина гидрохлорид.png", name: "Дифенгидрамина гидрохлорид. Diphenhydramine Hydrochloride", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Хлоропирамина гидрохлорид.png", name: "Хлоропирамина гидрохлорид. Chloropyramine Hydrochloride", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Прометазина гидрохлорид.png", name: "Прометазина гидрохлорид. Promethazine Hydrochloride", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Хлоропирамина малеат.png", name: "Хлорфенамина малеат. Chlorphenamine maleate", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Лоратадин.png", name: "Лоратадин. Loratadine", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Дезлоратадин.png", name: "Дезлоратадин. Desloratadine", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Кетотифена гидрофумарат.png", name: "Кетотифена гидрофумарат. Ketotifen Hydrogen Fumarate", desc: "Противоаллергическое." },
+    { img: "Formulas/Гистаминергические/Цетиризина дигидрохлорид.png", name: "Цетиризина дигидрохлорид. Cetirizine Dihydrochloride", desc: "Антагонист H1." },
+    { img: "Formulas/Гистаминергические/Ранитидина гидрохлорид.png", name: "Ранитидина гидрохлорид. Ranitidine Hydrochloride", desc: "Антагонист H2." },
+    { img: "Formulas/Гистаминергические/Фамотидин.png", name: "Фамотидин. Famotidine", desc: "Антагонист H2." },
+  ],
+ "Ингибиторы протонной помпы": [
+    { img: "Formulas/Помпа/Омепразол.png", name: "Омепразол. Omeprazole", desc: "ИПП." },
+    { img: "Formulas/Помпа/Эзомепразол магния тригидрат.png", name: "Эзомепразол магния тригидрат. Esomeprazole Magnesium Trihydrate", desc: "ИПП." },
+    { img: "Formulas/Помпа/Лансопразол.png", name: "Лансопразол. Lansoprazole", desc: "ИПП." },
+    { img: "Formulas/Помпа/Пантопразол натрия сесквигидрат.png", name: "Пантопразол натрия сесквигидрат. Pantoprazole Sodium Sesquihydrate", desc: "ИПП." },
+    { img: "Formulas/Помпа/Рабенпразол натрия.png", name: "Рабепразол натрия. Rabeprazole Sodium", desc: "ИПП." },
+  ],
+ "Ингибиторы фосфодиэстеразы": [
+    { img: "Formulas/Фосфодиэстераза/Теофиллин.png", name: "Теофиллин. Theophylline", desc: "Бронхолитик." },
+    { img: "Formulas/Фосфодиэстераза/Теофиллин-этилендиамин.png", name: "Теофиллин-этилендиамин. Theophylline-Ethylenediamine", desc: "Бронхолитик." },
+    { img: "Formulas/Фосфодиэстераза/Пентоксифиллин.png", name: "Пентоксифиллин. Pentoxifylline", desc: "Ангиопротектор." },
+    { img: "Formulas/Фосфодиэстераза/Папаверина гидрохлорид.png", name: "Папаверина гидрохлорид. Papaverine Hydrochloride", desc: "Спазмолитик." },
+    { img: "Formulas/Фосфодиэстераза/Дротаверина гидрохлорид.png", name: "Дротаверина гидрохлорид. Drotaverine Hydrochloride", desc: "Спазмолитик." },
+    { img: "Formulas/Фосфодиэстераза/Винпоцетин.png", name: "Винпоцетин. Vinpocetine", desc: "Ноотроп." },
+    { img: "Formulas/Фосфодиэстераза/Силденафила цитрат.png", name: "Силденафила цитрат. Sildenafil Citrate", desc: "ИПДЭ-5." },
+    { img: "Formulas/Фосфодиэстераза/Тадалафил.png", name: "Тадалафил. Tadalafil", desc: "ИПДЭ-5." },
+  ],
+ "Противокашлевые и отхаркивающие средства": [
+    { img: "Formulas/Кашель/Кодеин.png", name: "Кодеин. Codeine", desc: "Противокашлевое." },
+    { img: "Formulas/Кашель/Декстрометорфана гидробромид.png", name: "Декстрометорфана гидробромид. Dextromethorphan Hydrobromide", desc: "Противокашлевое." },
+    { img: "Formulas/Кашель/Бутамирата цитрат.png", name: "Бутамирата цитрат. Butamirate citrate", desc: "Противокашлевое." },
+    { img: "Formulas/Кашель/Гвайфенезин.png", name: "Гвайфенезин. Guaifenesin", desc: "Отхаркивающее." },
+    { img: "Formulas/Кашель/Бромгексина гидрохлорид.png", name: "Бромгексина гидрохлорид. Bromhexine Hydrochloride", desc: "Муколитик." },
+    { img: "Formulas/Кашель/Амброксола гидрохлорид.png", name: "Амброксола гидрохлорид. Ambroxol Hydrochloride", desc: "Муколитик." },
+    { img: "Formulas/Кашель/Ацетилцистеин.png", name: "Ацетилцистеин. Acetylcysteine", desc: "Муколитик." },
+    { img: "Formulas/Кашель/Карбоцистеин.png", name: "Карбоцистеин. Carbocisteine", desc: "Муколитик." },
+  ],
+ "Лекарственные средства для лечения заболеваний сердца и антиаритмические лекарственные средства": [
+    { img: "Formulas/Сердце/Дигоксин.png", name: "Дигоксин. Digoxin", desc: "Сердечный гликозид." },
+    { img: "Formulas/Сердце/Строфантин-Г.png", name: "Строфантин-Г. Strophanthin G Ouabain", desc: "Сердечный гликозид." },
+    { img: "Formulas/Сердце/Глицерил тринитрат.png", name: "Глицерил тринитрат. Glyceryl Trinitrate", desc: "Нитрат." },
+    { img: "Formulas/Сердце/Изосорбида динитрат.png", name: "Изосорбида динитрат. Isosorbide Dinitrate", desc: "Нитрат." },
+    { img: "Formulas/Сердце/Изосорбида мононитрат.png", name: "Изосорбида мононитрат. Isosorbide Mononitrate", desc: "Нитрат." },
+    { img: "Formulas/Сердце/Триметазина дигидрохлорид.png", name: "Триметазидина дигидрохлорид. Trimetazidine Dihydrochloride", desc: "Антиангинальное." },
+    { img: "Formulas/Сердце/Ранолазин.png", name: "Ранолазин. Ranolazine", desc: "Антиангинальное." },
+    { img: "Formulas/Сердце/Прокаинамида гидрохлорид.png", name: "Прокаинамида гидрохлорид. Procainamide Hydrochloride", desc: "Антиаритмик." },
+    { img: "Formulas/Сердце/Этацизина гидрохлорид.png", name: "Этацизина гидрохлорид. Ethacyzin Hydrochloride", desc: "Антиаритмик." },
+    { img: "Formulas/Сердце/Пропафенона гидрохлорид.png", name: "Пропафенона гидрохлорид. Propafenone Hydrochloride", desc: "Антиаритмик." },
+    { img: "Formulas/Сердце/Амиодарона гидрохлорид.png", name: "Амиодарона гидрохлорид. Amiodarone Hydrochloride", desc: "Антиаритмик." },
+  ],
+ "Блокаторы кальциевых каналов. Лекарственные средства, влияющие на ренин-ангиотензиновую систему": [
+    { img: "Formulas/Кальций/Нифедипин.png", name: "Нифедипин. Nifedipine", desc: "БКК." },
+    { img: "Formulas/Кальций/Амлодипина бесилат.png", name: "Амлодипина бесилат. Amlodipine besilate", desc: "БКК." },
+    { img: "Formulas/Кальций/Верапамила гидрохлорид.png", name: "Верапамила гидрохлорид. Verapamil Hydrochloride", desc: "БКК." },
+    { img: "Formulas/Кальций/Дилтиазема гидрохлорид.png", name: "Дилтиазема гидрохлорид. Diltiazem Hydrochloride", desc: "БКК." },
+    { img: "Formulas/Кальций/Циннаризин.png", name: "Циннаризин. Cinnarizine", desc: "БКК." },
+    { img: "Formulas/Кальций/Каптоприл.png", name: "Каптоприл. Captopril", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Эналаприла малеат.png", name: "Эналаприла малеат. Enalapril Maleate", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Лизиноприл дигидрат.png", name: "Лизиноприл дигидрат. Lisinopril Dihydrate", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Периндоприл трет-бутиламин.png", name: "Периндоприл трет-бутиламин. Perindopril", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Рамиприл.png", name: "Рамиприл. Ramipril", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Фозиноприл натрия.png", name: "Фозиноприл натрия. Fosinopril Sodium", desc: "иАПФ." },
+    { img: "Formulas/Кальций/Валсартан.png", name: "Валсартан. Valsartan", desc: "сартаны." },
+    { img: "Formulas/Кальций/Ирбесартан.png", name: "Ирбесартан. Irbesartan", desc: "сартаны." },
+    { img: "Formulas/Кальций/Кандесартан цилексетил.png", name: "Кандесартан цилексетил. Candesartan Cilexetil", desc: "сартаны." },
+    { img: "Formulas/Кальций/Лозартан калия.png", name: "Лозартан калия. Losartan Potassium", desc: "сартаны." },
+    { img: "Formulas/Кальций/Олмесартан медоксомил.png", name: "Олмесартан медоксомил. Olmesartan Medoxomil", desc: "сартаны." },
+    { img: "Formulas/Кальций/Телмисартан.png", name: "Телмисартан. Telmisartan", desc: "сартаны." },
+  ],
+};
+
+// ====== СОСТОЯНИЕ ======
+let currentCards = [];   
+let currentTitle = "";
+let currentIndex = 0;
+let currentMode = "grid"; 
+let currentIsShuffled = false; 
+
+let quizCards = []; 
+let currentQuizIndex = 0;
+let correctAnswerName = "";
+let quizLimit = 0;
+let quizSourceCards = [];
+let correctAnswersCount = 0; // Счётчик правильных ответов
+
+// ====== ЭЛЕМЕНТЫ ======
+const homeView   = document.getElementById('homeView');
+const quizSelectView = document.getElementById('quizSelectView');
+const gridView   = document.getElementById('gridView');
+const singleView = document.getElementById('singleView');
+const quizView   = document.getElementById('quizView');
+const quizResultView = document.getElementById('quizResultView');
+const topicsEl   = document.getElementById('topics');
+const gridEl     = document.getElementById('grid');
+
+const sImg  = document.getElementById('sImg');
+const sName = document.getElementById('sName');
+const sDesc = document.getElementById('sDesc');
+const counter = document.getElementById('counter');
+
+const singleCard = document.getElementById('singleCard');
+const quizCard = document.getElementById('quizCard');
+
+// ====== ГЛАВНЫЙ ЭКРАН ======
+function showHome() {
+  homeView.classList.remove('hidden');
+  quizSelectView.classList.add('hidden');
+  gridView.classList.add('hidden');
+  singleView.classList.add('hidden');
+  quizView.classList.add('hidden');
+  quizResultView.classList.add('hidden');
+  topicsEl.innerHTML = '';
+
+  // Кнопка быстрого теста (10 вопросов)
+  const quickQuizBtn = document.createElement('button');
+  quickQuizBtn.className = 'orange';
+  quickQuizBtn.textContent = '⚡ Тест (10 случайных)';
+  quickQuizBtn.onclick = () => startQuiz(10, allCards());
+  topicsEl.appendChild(quickQuizBtn);
+
+  // Кнопка выбора тем для теста
+  const selectQuizBtn = document.createElement('button');
+  selectQuizBtn.className = 'blue';
+  selectQuizBtn.textContent = '📝 Тест по выбранным темам';
+  selectQuizBtn.onclick = () => showQuizSelect();
+  topicsEl.appendChild(selectQuizBtn);
+
+  // Отдельные кнопки для всего
+  const allGridBtn = document.createElement('button');
+  allGridBtn.className = 'green';
+  allGridBtn.textContent = '📚 Весь каталог (сеткой)';
+  allGridBtn.onclick = () => openCatalog(allCards(), "Все темы", "grid", false);
+  topicsEl.appendChild(allGridBtn);
+
+  const allSingleBtn = document.createElement('button');
+  allSingleBtn.className = 'orange';
+  allSingleBtn.textContent = '🎲 Все сразу (по одной, вперемешку)';
+  allSingleBtn.onclick = () => openCatalog(shuffle(allCards()), "Все темы", "single", true);
+  topicsEl.appendChild(allSingleBtn);
+
+  // Кнопки тем
+  Object.keys(data).forEach(topic => {
+    const btn = document.createElement('button');
+    btn.textContent = topic;
+    btn.onclick = () => openCatalog(data[topic], topic, "grid", false);
+    topicsEl.appendChild(btn);
+  });
+}
+
+function allCards() {
+  return Object.values(data).flat();
+}
+
+// ====== ЭКРАН ВЫБОРА ТЕМ ДЛЯ ТЕСТА ======
+function showQuizSelect() {
+  homeView.classList.add('hidden');
+  quizSelectView.classList.remove('hidden');
+  
+  const listEl = document.getElementById('quizTopicList');
+  listEl.innerHTML = '';
+  
+  Object.keys(data).forEach(topic => {
+    const label = document.createElement('label');
+    label.className = 'quiz-topic-label';
+    
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = topic;
+    
+    const span = document.createElement('span');
+    span.textContent = topic;
+    
+    label.appendChild(checkbox);
+    label.appendChild(span);
+    listEl.appendChild(label);
+  });
+}
+
+document.getElementById('quizSelectBack').onclick = showHome;
+
+document.getElementById('startSelectedQuizBtn').onclick = () => {
+  const checkboxes = document.querySelectorAll('#quizTopicList input[type="checkbox"]:checked');
+  if (checkboxes.length === 0) {
+    alert('Выберите хотя бы одну тему для теста!');
+    return;
+  }
+  
+  let selectedCards = [];
+  checkboxes.forEach(cb => {
+    selectedCards = selectedCards.concat(data[cb.value]);
+  });
+  
+  startQuiz(selectedCards.length, selectedCards);
+};
+
+// ====== ОТКРЫТЬ ТЕМУ ======
+function openCatalog(cards, title, mode, isShuffled) {
+  currentCards = [...cards];
+  currentTitle = title;
+  currentIndex = 0;
+  currentMode = mode;
+  currentIsShuffled = isShuffled;
+
+  homeView.classList.add('hidden');
+  quizSelectView.classList.add('hidden');
+  gridView.classList.add('hidden');
+  singleView.classList.add('hidden');
+  quizView.classList.add('hidden');
+  quizResultView.classList.add('hidden');
+
+  if (mode === "grid") {
+    renderGrid();
+  } else {
+    renderSingle();
+  }
+}
+
+// ====== СЕТКА ======
+function renderGrid() {
+  gridView.classList.remove('hidden');
+  singleView.classList.add('hidden');
+  quizView.classList.add('hidden');
+  quizResultView.classList.add('hidden');
+  gridEl.innerHTML = '';
+
+  currentCards.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <img src="${c.img}" alt="формула">
+        </div>
+        <div class="card-face card-back">
+          <div class="name">${c.name}</div>
+          <div>${c.desc}</div>
+        </div>
+      </div>`;
+    card.onclick = () => card.classList.toggle('flipped');
+    gridEl.appendChild(card);
+  });
+}
+
+// ====== ПО ОДНОЙ ======
+function renderSingle() {
+  gridView.classList.add('hidden');
+  singleView.classList.remove('hidden');
+  quizView.classList.add('hidden');
+  quizResultView.classList.add('hidden');
+
+  const c = currentCards[currentIndex];
+  sImg.src = c.img;
+  sName.innerHTML = c.name;
+  sDesc.innerHTML = c.desc;
+  counter.textContent = `${currentTitle} — карточка ${currentIndex + 1} из ${currentCards.length}`;
+
+  singleCard.classList.remove('flipped');
+
+  const actionBtn = document.getElementById('singleActionBtn');
+  if (currentIsShuffled) {
+    actionBtn.textContent = '♻️ Перемешать';
+  } else {
+    actionBtn.textContent = '🔄 Заново';
+  }
+
+  document.getElementById('prevBtn').disabled = currentIndex === 0;
+  document.getElementById('nextBtn').disabled = currentIndex === currentCards.length - 1;
+}
+
+singleCard.onclick = () => singleCard.classList.toggle('flipped');
+
+document.getElementById('prevBtn').onclick = () => {
+  if (currentIndex > 0) { currentIndex--; renderSingle(); }
+};
+document.getElementById('nextBtn').onclick = () => {
+  if (currentIndex < currentCards.length - 1) { currentIndex++; renderSingle(); }
+};
+
+// ====== ПЕРЕКЛЮЧАТЕЛИ РЕЖИМА ======
+document.getElementById('gridBack').onclick = showHome;
+document.getElementById('singleBack').onclick = showHome;
+
+document.getElementById('gridSingleMode').onclick = () => {
+  openCatalog(currentCards, currentTitle, "single", false);
+};
+
+document.getElementById('gridShuffleMode').onclick = () => {
+  openCatalog(shuffle([...currentCards]), currentTitle, "single", true);
+};
+
+document.getElementById('singleGridMode').onclick = () => {
+  renderGrid();
+};
+
+document.getElementById('singleActionBtn').onclick = () => {
+  if (currentIsShuffled) {
+    currentCards = shuffle([...currentCards]);
+  }
+  currentIndex = 0;
+  renderSingle();
+};
+
+// ====== ЛОГИКА ТЕСТИРОВАНИЯ ======
+function startQuiz(limit, sourceCards) {
+  quizLimit = limit;
+  quizSourceCards = [...sourceCards];
+  quizCards = shuffle([...sourceCards]);
+  
+  if (limit > 0 && quizCards.length > limit) {
+    quizCards = quizCards.slice(0, limit);
+  }
+
+  currentQuizIndex = 0;
+  correctAnswersCount = 0;
+  
+  homeView.classList.add('hidden');
+  quizSelectView.classList.add('hidden');
+  gridView.classList.add('hidden');
+  singleView.classList.add('hidden');
+  quizResultView.classList.add('hidden');
+  quizView.classList.remove('hidden');
+  
+  renderQuizQuestion();
+}
+
+// Клик по карточке в тесте (чтобы перевернуть обратно)
+quizCard.onclick = () => quizCard.classList.toggle('flipped');
+
+function renderQuizQuestion() {
+  const card = quizCards[currentQuizIndex];
+  correctAnswerName = card.name;
+
+  document.getElementById('quizProgress').textContent = `Вопрос ${currentQuizIndex + 1} из ${quizCards.length}`;
+  
+  document.getElementById('quizImg').src = card.img;
+  document.getElementById('quizNameBack').innerHTML = card.name;
+  document.getElementById('quizDescBack').innerHTML = card.desc;
+
+  // При новом вопросе карточка всегда смотрит формулой вперед
+  quizCard.classList.remove('flipped');
+
+  let wrongAnswers = allCards()
+    .filter(c => c.name !== card.name) 
+    .map(c => c.name);                 
+  wrongAnswers = shuffle(wrongAnswers).slice(0, 3); 
+
+  let options = shuffle([card.name, ...wrongAnswers]);
+
+  const optionsContainer = document.getElementById('quizOptions');
+  optionsContainer.innerHTML = ''; 
+
+  options.forEach(optionText => {
+    const btn = document.createElement('button');
+    btn.textContent = optionText;
+    btn.style.width = '100%';
+    btn.style.padding = '15px';
+    btn.style.backgroundColor = '#3b3b5c'; 
+    btn.style.textAlign = 'left';
+    
+    btn.onclick = () => checkQuizAnswer(btn, optionText);
+    optionsContainer.appendChild(btn);
+  });
+
+  document.getElementById('quizNextBtn').classList.add('hidden');
+}
+
+function checkQuizAnswer(clickedBtn, selectedText) {
+  const allBtns = document.querySelectorAll('#quizOptions button');
+  allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+  if (selectedText === correctAnswerName) {
+    clickedBtn.style.backgroundColor = '#2e7d32'; 
+    clickedBtn.textContent = '✅ ' + selectedText;
+    correctAnswersCount++; // Плюс балл
+  } else {
+    clickedBtn.style.backgroundColor = '#c62828'; 
+    clickedBtn.textContent = '❌ ' + selectedText;
+    
+    allBtns.forEach(b => {
+      if (b.textContent === correctAnswerName) {
+        b.style.backgroundColor = '#2e7d32'; 
+      }
+    });
+  }
+
+  // Переворачиваем карточку автоматически через 0.5 сек
+  setTimeout(() => {
+    quizCard.classList.add('flipped');
+  }, 500);
+
+  const nextBtn = document.getElementById('quizNextBtn');
+  nextBtn.classList.remove('hidden');
+  
+  if (currentQuizIndex === quizCards.length - 1) {
+    nextBtn.textContent = '🏁 Завершить тест';
+  } else {
+    nextBtn.textContent = 'Следующий вопрос →';
+  }
+}
+
+document.getElementById('quizNextBtn').onclick = () => {
+  currentQuizIndex++;
+  if (currentQuizIndex < quizCards.length) {
+    renderQuizQuestion();
+  } else {
+    // Тест завершен - показываем результаты
+    showQuizResult();
+  }
+};
+
+document.getElementById('quizBack').onclick = showHome;
+
+// ====== РЕЗУЛЬТАТЫ ТЕСТА ======
+function showQuizResult() {
+  quizView.classList.add('hidden');
+  quizResultView.classList.remove('hidden');
+  
+  const scoreText = document.getElementById('scoreText');
+  scoreText.innerHTML = `${correctAnswersCount} / ${quizCards.length}`;
+}
+
+document.getElementById('finishQuizBtn').onclick = showHome;
+
+document.getElementById('restartQuizBtn').onclick = () => {
+  // Перезапускаем тест с теми же настройками
+  startQuiz(quizLimit, quizSourceCards);
+};
+
+// ====== УТИЛИТЫ ======
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ====== СТАРТ ======
+showHome();
+</script>
+</body>
+</html>
